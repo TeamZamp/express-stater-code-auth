@@ -1,3 +1,5 @@
+import type { NextFunction, Request, Response } from "express";
+
 export type EnvSchema = {
   PORT: number;
   JWT_SECRET_ACESS: string;
@@ -5,3 +7,9 @@ export type EnvSchema = {
   DATABASE_URL: string;
   NODE_ENV: "development" | "production" | "test";
 };
+
+export type AsyncRequestHandler = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => Promise<unknown>;

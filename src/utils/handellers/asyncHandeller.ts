@@ -1,10 +1,5 @@
-import type { NextFunction, Request, RequestHandler, Response } from "express";
-
-type AsyncRequestHandler = (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => Promise<unknown>;
+import type { RequestHandler } from "express";
+import type { AsyncRequestHandler } from "../../types/types";
 
 export const asyncHandeller = (fn: AsyncRequestHandler): RequestHandler => {
   return (req, res, next) => {

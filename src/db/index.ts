@@ -1,7 +1,7 @@
-import { TestModel } from "./models/test";
+import { UserModel } from "./models/user.model";
 
-export const dbModels = { Test: TestModel } as const;
+export const dbModels = { User: UserModel } as const;
 
 export type DbModelName = keyof typeof dbModels;
 
-export { TestModel };
+export { UserModel };
