@@ -6,6 +6,20 @@ type SuccessResponse<T> = {
   data?: T;
 };
 
+type AuthUserResponse = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  isEmailVerified: boolean;
+  twoFactorEnabled: boolean;
+};
+
+type AuthTokenResponse = {
+  access_token: string;
+  user: AuthUserResponse;
+};
+
 export class ResponseHandeller {
   public static success<T>(
     res: Response,
@@ -26,6 +40,29 @@ export class ResponseHandeller {
     data?: T,
   ): Response<SuccessResponse<T>> {
     return ResponseHandeller.success(res, message, data, 201);
+  }
+
+  public static login(
+    res: Response,
+    message: string,
+    data: AuthTokenResponse,
+  ): Response<SuccessResponse<AuthTokenResponse>> {
+    return ResponseHandeller.success(res, message, data);
+  }
+
+  public static refresh(
+    res: Response,
+    message: string,
+    data: AuthTokenResponse,
+  ): Response<SuccessResponse<AuthTokenResponse>> {
+    return ResponseHandeller.success(res, message, data);
+  }
+
+  public static logout(
+    res: Response,
+    message = "Logged out successfully",
+  ): Response<SuccessResponse<undefined>> {
+    return ResponseHandeller.success(res, message);
   }
 }
 

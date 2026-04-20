@@ -12,5 +12,9 @@ authRouter.post("/register", authController.register);
 authRouter.get("/verify-email", authController.verifyEmail);
 authRouter.post("/login", authController.login);
 authRouter.post("/resend-verification", authController.resendVerificationEmail);
+authRouter.post("/refresh-token", authController.refreshHandeller);
+authRouter.post("/logout", authController.logout);
+authRouter.post("/forgot-password", authController.forgotPassword);
+authRouter.post("/reset-password", authController.resetPassword);
 
 export { authRouter };

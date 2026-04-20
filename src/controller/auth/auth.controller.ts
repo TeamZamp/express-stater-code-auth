@@ -1,7 +1,15 @@
 import type { Request, Response } from "express";
 import type { JwtPayload } from "jsonwebtoken";
 
-import { registerSchema, loginSchema } from "../../types/zod/auth.schema";
+import {
+  registerSchema,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from "../../types/zod/auth.schema";
+
+import crypto from "crypto";
+
 import { DatabaseService } from "../../services/db-service/db";
 import { LoggerService } from "../../services/logger-service/logger";
 import { asyncHandeller } from "../../utils/handellers/asyncHandeller";
@@ -39,6 +47,17 @@ export class AuthController {
     this.bcrypt = bcrypt;
     this.jwt = jwt;
     this.envService = envService;
+  }
+
+  private getRefreshCookieOptions() {
+    const isProduction = this.envService.get("NODE_ENV") === "production";
+
+    return {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: "lax" as const,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    };
   }
 
   public register = asyncHandeller(async (req: Request, res: Response) => {
@@ -91,7 +110,7 @@ export class AuthController {
       { userId: user._id, email: user.email },
       "1d",
     );
-    const appUrl = this.envService.get("FRONTEND_URL");
+    const appUrl = this.envService.get("APP_URL");
     const verificationLink = `${appUrl}/api/v1/auth/verify-email?token=${verifyToken}`;
 
     await addSendEmailJob({
@@ -218,11 +237,39 @@ export class AuthController {
         },
       ]);
     }
-    const token = this.jwt.signAccessToken(
-      { userId: user._id, email: user.email },
+    const access_token = this.jwt.signAccessToken(
+      {
+        userId: user._id,
+        email: user.email,
+        role: user.role,
+        tokenVersion: user.tokenVersion,
+      },
+      "30m",
+    );
+    const refresh_token = this.jwt.signRefreshToken(
+      {
+        userId: user._id,
+        email: user.email,
+        role: user.role,
+        tokenVersion: user.tokenVersion,
+      },
       "7d",
     );
-    ResponseHandeller.success(res, "Login successful", { token });
+    const refreshCookieOptions = this.getRefreshCookieOptions();
+
+    res.cookie("refresh_token", refresh_token, refreshCookieOptions);
+
+    ResponseHandeller.login(res, "Login successful", {
+      access_token,
+      user: {
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isEmailVerified: user.isEmailVerified,
+        twoFactorEnabled: user.twoFactorEnabled,
+      },
+    });
   });
 
   public resendVerificationEmail = asyncHandeller(
@@ -271,7 +318,7 @@ export class AuthController {
         { userId: user._id, email: user.email },
         "1d",
       );
-      const appUrl = this.envService.get("FRONTEND_URL");
+      const appUrl = this.envService.get("APP_URL");
       const verificationLink = `${appUrl}/api/v1/auth/verify-email?token=${verifyToken}`;
       await addSendEmailJob({
         type: "verification-mail",
@@ -292,6 +339,191 @@ export class AuthController {
       });
     },
   );
+
+  public refreshHandeller = asyncHandeller(
+    async (req: Request, res: Response) => {
+      const refreshToken = req.cookies.refresh_token;
+      if (!refreshToken) {
+        throw new ApiError(401, "Refresh token is missing");
+      }
+      let payload: JwtPayload;
+      payload = this.jwt.verifyRefreshToken(refreshToken) as JwtPayload;
+      const userId = payload.userId;
+      const userModel = this.db.getModel("User");
+      const user = await userModel.findById(userId);
+      if (!user) {
+        throw new ApiError(404, "User not found");
+      }
+      if (payload.tokenVersion !== user.tokenVersion) {
+        throw new ApiError(401, "Invalid refresh token");
+      }
+      const newAccessToken = this.jwt.signAccessToken(
+        {
+          userId: user._id,
+          email: user.email,
+          role: user.role,
+          tokenVersion: user.tokenVersion,
+        },
+        "30m",
+      );
+      const newRefreshToken = this.jwt.signRefreshToken(
+        {
+          userId: user._id,
+          email: user.email,
+          role: user.role,
+          tokenVersion: user.tokenVersion,
+        },
+        "7d",
+      );
+      const refreshCookieOptions = this.getRefreshCookieOptions();
+
+      res.cookie("refresh_token", newRefreshToken, refreshCookieOptions);
+
+      ResponseHandeller.refresh(res, "Token refreshed successfully", {
+        access_token: newAccessToken,
+        user: {
+          id: String(user._id),
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          isEmailVerified: user.isEmailVerified,
+          twoFactorEnabled: user.twoFactorEnabled,
+        },
+      });
+    },
+  );
+
+  public logout = asyncHandeller(async (req: Request, res: Response) => {
+    const refreshToken = req.cookies.refresh_token;
+    if (!refreshToken) {
+      throw new ApiError(401, "Refresh token is missing");
+    }
+    let payload: JwtPayload;
+    payload = this.jwt.verifyRefreshToken(refreshToken) as JwtPayload;
+    const userId = payload.userId;
+    const userModel = this.db.getModel("User");
+    const user = await userModel.findById(userId);
+    if (!user) {
+      throw new ApiError(404, "User not found");
+    }
+    user.tokenVersion += 1;
+    await user.save();
+    res.clearCookie("refresh_token", {
+      ...this.getRefreshCookieOptions(),
+      path: "/",
+    });
+    ResponseHandeller.logout(res);
+  });
+
+  public forgotPassword = asyncHandeller(
+    async (req: Request, res: Response) => {
+      const parsedData = forgotPasswordSchema.safeParse(req.body);
+      if (!parsedData.success) {
+        throw new ApiError(
+          400,
+          "Validation failed",
+          parsedData.error.issues.map((issue) => ({
+            field: issue.path.join(".") || "root",
+            message: issue.message,
+          })),
+        );
+      }
+      const normalizeUserEmail = parsedData.data.email.toLowerCase().trim();
+      const userModel = this.db.getModel("User");
+      const user = await userModel.findOne({ email: normalizeUserEmail });
+      if (!user) {
+        this.logger.warn("Forgot password attempted with non-existent email", {
+          email: normalizeUserEmail,
+        });
+        throw new ApiError(
+          404,
+          "if this email is registered, you will receive a password reset email",
+          [],
+        );
+      }
+      const resetToken = crypto.randomBytes(32).toString("hex");
+      const tokenHash = crypto
+        .createHash("sha256")
+        .update(resetToken)
+        .digest("hex");
+      user.resetPasswordToken = tokenHash;
+      user.resetPasswordExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+      await user.save();
+      const resetLink = `${this.envService.get("APP_URL")}/api/v1/auth/reset-password?token=${resetToken}&email=${user.email}`;
+      await addSendEmailJob({
+        type: "password-reset",
+        to: user.email,
+        subject: "Reset your password",
+        payload: {
+          name: user.name,
+          resetLink,
+        },
+      });
+      this.logger.info("Password reset email sent", {
+        userId: String(user._id),
+        email: user.email,
+      });
+      ResponseHandeller.success(
+        res,
+        "if this email is registered, you will receive a password reset email",
+        {},
+      );
+    },
+  );
+
+  public resetPassword = asyncHandeller(async (req: Request, res: Response) => {
+    const requestBody = req.body as {
+      token?: string;
+      email?: string;
+      newPassword?: string;
+    };
+    const requestQuery = req.query as { token?: string; email?: string };
+
+    const parsedData = resetPasswordSchema.safeParse({
+      token: requestBody.token ?? requestQuery.token,
+      email: requestBody.email ?? requestQuery.email,
+      newPassword: requestBody.newPassword,
+    });
+
+    if (!parsedData.success) {
+      throw new ApiError(
+        400,
+        "Validation failed",
+        parsedData.error.issues.map((issue) => ({
+          field: issue.path.join(".") || "root",
+          message: issue.message,
+        })),
+      );
+    }
+    const tokenHash = crypto
+      .createHash("sha256")
+      .update(parsedData.data.token)
+      .digest("hex");
+    const userModel = this.db.getModel("User");
+    const normalizeUserEmail = parsedData.data.email.toLowerCase().trim();
+    const user = await userModel.findOne({
+      email: normalizeUserEmail,
+      resetPasswordToken: tokenHash,
+      resetPasswordExpires: { $gt: new Date() },
+    });
+
+    if (!user) {
+      throw new ApiError(400, "Invalid or expired reset token", []);
+    }
+
+    user.password = await this.bcrypt.hashPassword(parsedData.data.newPassword);
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    user.tokenVersion += 1;
+    await user.save();
+
+    this.logger.info("Password reset successful", {
+      userId: String(user._id),
+      email: user.email,
+    });
+
+    ResponseHandeller.success(res, "Password reset successful");
+  });
 }
 
 export const authController = AuthController.getInstance();

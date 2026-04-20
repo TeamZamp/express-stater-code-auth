@@ -6,7 +6,7 @@ import { LoggerService } from "../logger-service/logger";
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
-  FRONTEND_URL: z.string().url().default("http://localhost:3000"),
+  APP_URL: z.string().url().default("http://localhost:3000"),
   JWT_SECRET_ACESS: z.string().min(1, "JWT_SECRET_ACESS is required"),
   JWT_SECRET_REFRESH: z.string().min(1, "JWT_SECRET_REFRESH is required"),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().positive().default(10),
@@ -32,7 +32,7 @@ export class EnvironmentService {
   private constructor() {
     const parsedEnv = envSchema.safeParse({
       PORT: process.env.PORT,
-      FRONTEND_URL: process.env.FRONTEND_URL,
+      APP_URL: process.env.APP_URL,
       JWT_SECRET_ACESS: process.env.JWT_SECRET_ACESS,
       JWT_SECRET_REFRESH: process.env.JWT_SECRET_REFRESH,
       DATABASE_URL: process.env.DATABASE_URL,
@@ -62,7 +62,7 @@ export class EnvironmentService {
     this.logger.info("Environment variables loaded", {
       nodeEnv: this.env.NODE_ENV,
       port: this.env.PORT,
-      frontendUrl: this.env.FRONTEND_URL,
+      frontendUrl: this.env.APP_URL,
     });
   }
 

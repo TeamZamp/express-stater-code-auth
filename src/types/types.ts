@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 
 export type EnvSchema = {
   PORT: number;
-  FRONTEND_URL: string;
+  APP_URL: string;
   JWT_SECRET_ACESS: string;
   JWT_SECRET_REFRESH: string;
   DATABASE_URL: string;
