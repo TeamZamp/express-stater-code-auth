@@ -1,13 +1,14 @@
 import { z } from "zod";
 
 import type { EnvSchema } from "../../types/types";
+import { ApiError } from "../../utils/handellers/apiError";
 import { LoggerService } from "../logger-service/logger";
-import { ApiError } from "../../utils/handellers/errorHandeller";
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   JWT_SECRET_ACESS: z.string().min(1, "JWT_SECRET_ACESS is required"),
   JWT_SECRET_REFRESH: z.string().min(1, "JWT_SECRET_REFRESH is required"),
+  BCRYPT_SALT_ROUNDS: z.coerce.number().int().positive().default(10),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   NODE_ENV: z
     .enum(["development", "production", "test"])
@@ -25,6 +26,7 @@ export class EnvironmentService {
       JWT_SECRET_ACESS: process.env.JWT_SECRET_ACESS,
       JWT_SECRET_REFRESH: process.env.JWT_SECRET_REFRESH,
       DATABASE_URL: process.env.DATABASE_URL,
+      BCRYPT_SALT_ROUNDS: process.env.BCRYPT_SALT_ROUNDS,
       NODE_ENV: process.env.NODE_ENV,
     });
 
