@@ -1,38 +1,15 @@
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 
-import { LoggerService } from "../../services/logger-service/logger";
+import { LoggerService } from "../services/logger-service/logger";
+import { ApiError, type ApiErrorField } from "../utils/handellers/apiError";
 
 type ErrorResponse = {
   success: false;
   message: string;
-  errors?: Array<{
-    field: string;
-    message: string;
-  }>;
+  errors?: ApiErrorField[];
   stack?: string;
 };
-
-export class ApiError extends Error {
-  public readonly statusCode: number;
-  public readonly errors?: ErrorResponse["errors"];
-  public readonly isOperational: boolean;
-
-  constructor(
-    statusCode: number,
-    message: string,
-    errors?: ErrorResponse["errors"],
-    isOperational = true,
-  ) {
-    super(message);
-    this.name = "ApiError";
-    this.statusCode = statusCode;
-    this.errors = errors;
-    this.isOperational = isOperational;
-
-    Error.captureStackTrace(this, this.constructor);
-  }
-}
 
 const mapZodError = (error: ZodError): ApiError => {
   const errors = error.issues.map((issue) => ({
@@ -67,6 +44,7 @@ export const errorHandeller = (
 ): void => {
   const logger = LoggerService.getInstance();
   const apiError = normalizeError(error);
+  const isDevelopment = process.env.NODE_ENV === "development";
 
   logger.error("Request failed", {
     method: req.method,
@@ -77,15 +55,17 @@ export const errorHandeller = (
     stack: error instanceof Error ? error.stack : undefined,
   });
 
-  res.status(apiError.statusCode).json({
+  const responseBody: ErrorResponse = {
     success: false,
     message: apiError.message,
     errors: apiError.errors,
-    stack:
-      process.env.NODE_ENV === "development" && error instanceof Error
-        ? error.stack
-        : undefined,
-  });
+  };
+
+  if (isDevelopment && error instanceof Error) {
+    responseBody.stack = error.stack;
+  }
+
+  res.status(apiError.statusCode).json(responseBody);
 };
 
 export { errorHandeller as errorHandler };
