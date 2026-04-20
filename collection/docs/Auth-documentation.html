@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth - API Documentation</title>
+    <style>
+        body { margin: 0; padding: 0; }
+        #opencollection-container { width: 100vw; height: 100vh; }
+    </style>
+    <link rel="stylesheet" href="https://cdn.opencollection.com/docs.css">
+    <script src="https://cdn.opencollection.com/docs.js"></script>
+</head>
+<body>
+    <div id="opencollection-container"></div>
+    <script>
+        const collectionData = "opencollection: 1.0.0\ninfo:\n  name: Auth\nconfig:\n  proxy:\n    inherit: true\n    config:\n      protocol: http\n      hostname: ''\n      port: ''\n      auth:\n        username: ''\n        password: ''\n      bypassProxy: ''\n  environments:\n    - name: API_BASE_URL\n      variables:\n        - name: API_BASE_URL\n          value: http://localhost:3000/api/v1\nitems:\n  - info:\n      name: /api/v1/auth\n      type: folder\n      seq: 1\n    request:\n      auth: inherit\n    items:\n      - info:\n          name: verify-email\n          type: http\n          seq: 2\n        http:\n          method: PUT\n          url: '{{API_BASE_URL}}/api/v1/auth/verify-email'\n          params:\n            - name: token\n              value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2OWU2Nzg2NDg4ODFhNjUyNjI5Y2MyZGIiLCJlbWFpbCI6InJhdmlwdWJnbWJAZ21haWwuY29tIiwicm9sZSI6InVzZXIiLCJpYXQiOjE3NzY3MTE3ODAsImV4cCI6MTc3Njc5ODE4MH0.nqW0kMuR5sHSqCTYQRQ4rSS6Tr_8o5VBRymAcbIaTFQ\n              type: query\n              disabled: true\n          auth: inherit\n        settings:\n          encodeUrl: true\n          timeout: 0\n          followRedirects: true\n          maxRedirects: 5\n      - info:\n          name: register\n          type: http\n          seq: 1\n        http:\n          method: POST\n          url: '{{API_BASE_URL}}/auth/register'\n          body:\n            type: json\n            data: |\n              {\n                \"name\": \"ravi\",\n                \"email\": \"ravipubgmb@gmail.com\",\n                \"password\": \"password\"\n              }\n          auth: inherit\n        settings:\n          encodeUrl: true\n          timeout: 0\n          followRedirects: true\n          maxRedirects: 5\nbundled: true\nextensions:\n  bruno:\n    ignore:\n      - node_modules\n      - .git\n    exportedAt: '2026-04-20T19:25:37.160Z'\n    exportedUsing: Bruno/3.2.2\n";
+        new window.OpenCollection({
+            target: document.getElementById('opencollection-container'),
+            opencollection: collectionData,
+            theme: 'light'
+        });
+    </script>
+</body>
+</html>

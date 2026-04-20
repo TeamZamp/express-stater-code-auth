@@ -3,7 +3,6 @@ import type SMTPTransport from "nodemailer/lib/smtp-transport";
 
 import { EnvironmentService } from "../../services/config-service/environment";
 import { LoggerService } from "../../services/logger-service/logger";
-import { verifyEmailTemplate } from "./template/verify.template";
 
 type SendEmailOptions = {
   to: string;
@@ -18,7 +17,6 @@ export class EmailService {
   private readonly logger: ReturnType<LoggerService["withService"]>;
   private readonly envService: EnvironmentService;
   private readonly transporter: nodemailer.Transporter;
-  private readonly verifyEmailTemplate = verifyEmailTemplate;
 
   private constructor() {
     this.logger = LoggerService.getInstance().withService("mail-service");
@@ -58,14 +56,12 @@ export class EmailService {
     from,
   }: SendEmailOptions): Promise<SMTPTransport.SentMessageInfo> {
     const sender = from ?? this.getDefaultSender();
-    const htmlTemplate =
-      html || this.verifyEmailTemplate("User", "https://example.com/verify");
 
     const info = await this.transporter.sendMail({
       from: sender,
       to,
       subject,
-      html: htmlTemplate,
+      html,
       text,
     });
 

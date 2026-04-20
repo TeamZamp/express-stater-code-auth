@@ -6,10 +6,12 @@ import { LoggerService } from "../logger-service/logger";
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
+  FRONTEND_URL: z.string().url().default("http://localhost:3000"),
   JWT_SECRET_ACESS: z.string().min(1, "JWT_SECRET_ACESS is required"),
   JWT_SECRET_REFRESH: z.string().min(1, "JWT_SECRET_REFRESH is required"),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().positive().default(10),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  REDIS_URL: z.string().min(1, "REDIS_URL is required"),
   SMTP_KEY: z.string().min(1, "SMTP_KEY is required"),
   SMTP_USER: z.string().min(1, "SMTP_USER is required"),
   SMTP_HOST: z.string().min(1, "SMTP_HOST is required"),
@@ -30,6 +32,7 @@ export class EnvironmentService {
   private constructor() {
     const parsedEnv = envSchema.safeParse({
       PORT: process.env.PORT,
+      FRONTEND_URL: process.env.FRONTEND_URL,
       JWT_SECRET_ACESS: process.env.JWT_SECRET_ACESS,
       JWT_SECRET_REFRESH: process.env.JWT_SECRET_REFRESH,
       DATABASE_URL: process.env.DATABASE_URL,
@@ -41,6 +44,7 @@ export class EnvironmentService {
       SMTP_PORT: process.env.SMTP_PORT,
       SMTP_SECURE: process.env.SMTP_SECURE === "true",
       SMTP_USER_FROM: process.env.SMTP_USER_FROM,
+      REDIS_URL: process.env.REDIS_URL,
     });
 
     if (!parsedEnv.success) {
@@ -58,6 +62,7 @@ export class EnvironmentService {
     this.logger.info("Environment variables loaded", {
       nodeEnv: this.env.NODE_ENV,
       port: this.env.PORT,
+      frontendUrl: this.env.FRONTEND_URL,
     });
   }
 

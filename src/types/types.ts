@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 
 export type EnvSchema = {
   PORT: number;
+  FRONTEND_URL: string;
   JWT_SECRET_ACESS: string;
   JWT_SECRET_REFRESH: string;
   DATABASE_URL: string;
@@ -12,6 +13,7 @@ export type EnvSchema = {
   SMTP_SECURE: boolean;
   SMTP_PORT: number;
   SMTP_USER_FROM: string;
+  REDIS_URL: string;
   NODE_ENV: "development" | "production" | "test";
 };
 

@@ -44,6 +44,7 @@ export const errorHandeller = (
 ): void => {
   const logger = LoggerService.getInstance();
   const apiError = normalizeError(error);
+  const isDevelopment = process.env.NODE_ENV === "development";
 
   logger.error("Request failed", {
     method: req.method,
@@ -54,15 +55,17 @@ export const errorHandeller = (
     stack: error instanceof Error ? error.stack : undefined,
   });
 
-  res.status(apiError.statusCode).json({
+  const responseBody: ErrorResponse = {
     success: false,
     message: apiError.message,
     errors: apiError.errors,
-    stack:
-      process.env.NODE_ENV === "development" && error instanceof Error
-        ? error.stack
-        : undefined,
-  });
+  };
+
+  if (isDevelopment && error instanceof Error) {
+    responseBody.stack = error.stack;
+  }
+
+  res.status(apiError.statusCode).json(responseBody);
 };
 
 export { errorHandeller as errorHandler };

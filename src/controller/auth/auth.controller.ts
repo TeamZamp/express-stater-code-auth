@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import type { JwtPayload } from "jsonwebtoken";
 
 import { registerSchema } from "../../types/zod/auth.schema";
 import { DatabaseService } from "../../services/db-service/db";
@@ -7,11 +8,16 @@ import { asyncHandeller } from "../../utils/handellers/asyncHandeller";
 import { ApiError } from "../../utils/handellers/apiError";
 import { ResponseHandeller } from "../../utils/handellers/responseHandeller";
 import { BcryptService } from "../../utils/bcrypt/hash";
+import { addSendEmailJob } from "../../queues/sendEmail";
+import { JWTService } from "../../services/jwt/jwtService";
+import { EnvironmentService } from "../../services/config-service/environment";
 
 export class AuthController {
   private readonly logger: LoggerService;
   private readonly db: DatabaseService;
   private readonly bcrypt: BcryptService;
+  private readonly jwt: JWTService;
+  private readonly envService: EnvironmentService;
   private static instance: AuthController;
 
   public static getInstance(): AuthController {
@@ -25,10 +31,14 @@ export class AuthController {
     logger: LoggerService = LoggerService.getInstance(),
     db: DatabaseService = DatabaseService.getInstance(),
     bcrypt: BcryptService = BcryptService.getInstance(),
+    jwt: JWTService = JWTService.getInstance(),
+    envService: EnvironmentService = EnvironmentService.getInstance(),
   ) {
     this.logger = logger;
     this.db = db;
     this.bcrypt = bcrypt;
+    this.jwt = jwt;
+    this.envService = envService;
   }
 
   public register = asyncHandeller(async (req: Request, res: Response) => {
@@ -75,14 +85,79 @@ export class AuthController {
       email: user.email,
     });
 
-    //send verification email here using EmailService
-    const verificationLink = `${req.protocol}://${req.get("host")}/auth/verify-email`;
+    //sign tokens
+    const verifyToken = this.jwt.signAccessToken(
+      { userId: user._id, email: user.email, role: user.role },
+      "1d",
+    );
+    const appUrl = this.envService.get("FRONTEND_URL");
+    const verificationLink = `${appUrl}/api/v1/auth/verify-email?token=${verifyToken}`;
+
+    await addSendEmailJob({
+      type: "verification-mail",
+      to: user.email,
+      subject: "Verify your email",
+      payload: {
+        name: user.name,
+        verificationLink,
+      },
+    });
+
     ResponseHandeller.created(res, "User registered successfully", {
       user: {
         id: String(user._id),
         name: user.name,
         email: user.email,
         role: user.role,
+      },
+    });
+  });
+
+  public verifyEmail = asyncHandeller(async (req: Request, res: Response) => {
+    const token = req.query.token as string | undefined;
+    if (!token) {
+      throw new ApiError(400, "Verification token is required", [
+        {
+          field: "token",
+          message: "Token query parameter is missing",
+        },
+      ]);
+    }
+
+    const payload = this.jwt.verifyAccessToken(token);
+    const userId = (payload as JwtPayload).userId;
+    const userModel = this.db.getModel("User");
+    const user = await userModel.findById(userId);
+    if (!user) {
+      throw new ApiError(404, "User not found", [
+        {
+          field: "token",
+          message: "Invalid token - user does not exist",
+        },
+      ]);
+    }
+    if (user.isEmailVerified) {
+      throw new ApiError(400, "Email is already verified", [
+        {
+          field: "token",
+          message: "Email for this user is already verified",
+        },
+      ]);
+    }
+
+    user.isEmailVerified = true;
+    await user.save();
+    this.logger.info("Email verified successfully", {
+      userId: String(user._id),
+      email: user.email,
+    });
+    ResponseHandeller.success(res, "Email verified successfully", {
+      user: {
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isEmailVerified: user.isEmailVerified,
       },
     });
   });
