@@ -6,6 +6,12 @@ export type EnvSchema = {
   JWT_SECRET_REFRESH: string;
   DATABASE_URL: string;
   BCRYPT_SALT_ROUNDS: number;
+  SMTP_KEY: string;
+  SMTP_USER: string;
+  SMTP_HOST: string;
+  SMTP_SECURE: boolean;
+  SMTP_PORT: number;
+  SMTP_USER_FROM: string;
   NODE_ENV: "development" | "production" | "test";
 };
 

@@ -10,6 +10,13 @@ const envSchema = z.object({
   JWT_SECRET_REFRESH: z.string().min(1, "JWT_SECRET_REFRESH is required"),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().positive().default(10),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  SMTP_KEY: z.string().min(1, "SMTP_KEY is required"),
+  SMTP_USER: z.string().min(1, "SMTP_USER is required"),
+  SMTP_HOST: z.string().min(1, "SMTP_HOST is required"),
+  SMTP_SECURE: z.boolean().default(false),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_USER_FROM: z.string().min(1, "SMTP_USER_FROM is required"),
+
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),
@@ -28,6 +35,12 @@ export class EnvironmentService {
       DATABASE_URL: process.env.DATABASE_URL,
       BCRYPT_SALT_ROUNDS: process.env.BCRYPT_SALT_ROUNDS,
       NODE_ENV: process.env.NODE_ENV,
+      SMTP_KEY: process.env.SMTP_KEY,
+      SMTP_USER: process.env.SMTP_USER,
+      SMTP_HOST: process.env.SMTP_HOST,
+      SMTP_PORT: process.env.SMTP_PORT,
+      SMTP_SECURE: process.env.SMTP_SECURE === "true",
+      SMTP_USER_FROM: process.env.SMTP_USER_FROM,
     });
 
     if (!parsedEnv.success) {

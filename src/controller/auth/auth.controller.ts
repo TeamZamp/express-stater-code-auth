@@ -75,6 +75,8 @@ export class AuthController {
       email: user.email,
     });
 
+    //send verification email here using EmailService
+    const verificationLink = `${req.protocol}://${req.get("host")}/auth/verify-email`;
     ResponseHandeller.created(res, "User registered successfully", {
       user: {
         id: String(user._id),

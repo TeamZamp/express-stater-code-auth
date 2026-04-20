@@ -2,6 +2,29 @@ import winston from "winston";
 
 type LogMeta = Record<string, unknown>;
 
+class ScopedLoggerService {
+  constructor(
+    private readonly logger: winston.Logger,
+    private readonly service: string,
+  ) {}
+
+  public info(message: string, meta?: LogMeta): void {
+    this.logger.info(message, { service: this.service, ...meta });
+  }
+
+  public error(message: string, meta?: LogMeta): void {
+    this.logger.error(message, { service: this.service, ...meta });
+  }
+
+  public warn(message: string, meta?: LogMeta): void {
+    this.logger.warn(message, { service: this.service, ...meta });
+  }
+
+  public debug(message: string, meta?: LogMeta): void {
+    this.logger.debug(message, { service: this.service, ...meta });
+  }
+}
+
 export class LoggerService {
   private static instance: LoggerService;
   private readonly logger: winston.Logger;
@@ -60,5 +83,9 @@ export class LoggerService {
 
   public debug(message: string, meta?: LogMeta): void {
     this.logger.debug(message, meta);
+  }
+
+  public withService(service: string): ScopedLoggerService {
+    return new ScopedLoggerService(this.logger, service);
   }
 }
