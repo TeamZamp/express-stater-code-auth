@@ -7,6 +7,10 @@ dist
 .jest-dist
 *.tgz
 
+# local analysis / review notes
+SCALABILITY_ANALYSIS.md
+CODE_REVIEW_REPORT.md
+
 # code coverage
 coverage
 *.lcov
