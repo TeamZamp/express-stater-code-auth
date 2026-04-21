@@ -17,6 +17,9 @@ const envSchema = z.object({
   SMTP_HOST: z.string().min(1, "SMTP_HOST is required"),
   SMTP_SECURE: z.boolean().default(false),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
+  GOOGLE_CLIENT_ID: z.string().min(1, "GOOGLE_CLIENT_ID is required"),
+  GOOGLE_CLIENT_SECRET: z.string().min(1, "GOOGLE_CLIENT_SECRET is required"),
+  GOOGLE_CALLBACK_URL: z.string().min(1, "GOOGLE_CALLBACK_URL is required"),
   SMTP_USER_FROM: z.string().min(1, "SMTP_USER_FROM is required"),
 
   NODE_ENV: z
@@ -45,6 +48,9 @@ export class EnvironmentService {
       SMTP_SECURE: process.env.SMTP_SECURE === "true",
       SMTP_USER_FROM: process.env.SMTP_USER_FROM,
       REDIS_URL: process.env.REDIS_URL,
+      GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+      GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+      GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL,
     });
 
     if (!parsedEnv.success) {

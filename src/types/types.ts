@@ -14,6 +14,9 @@ export type EnvSchema = {
   SMTP_PORT: number;
   SMTP_USER_FROM: string;
   REDIS_URL: string;
+  GOOGLE_CLIENT_ID: string;
+  GOOGLE_CLIENT_SECRET: string;
+  GOOGLE_CALLBACK_URL: string;
   NODE_ENV: "development" | "production" | "test";
 };
 
@@ -22,3 +25,10 @@ export type AsyncRequestHandler = (
   res: Response,
   next: NextFunction,
 ) => Promise<unknown>;
+
+export type AuthenticatedUser = {
+  userId: string;
+  email: string;
+  role?: string;
+  tokenVersion?: number;
+};
