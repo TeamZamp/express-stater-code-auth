@@ -32,3 +32,9 @@ export type AuthenticatedUser = {
   role?: string;
   tokenVersion?: number;
 };
+
+export type TwoFactorSecretResult = {
+  secret: string;
+  otpauthUrl: string;
+  qrCodeDataUrl: string;
+};

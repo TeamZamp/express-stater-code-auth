@@ -19,6 +19,7 @@ import { BcryptService } from "../../utils/bcrypt/hash";
 import { addSendEmailJob } from "../../queues/sendEmail";
 import { JWTService } from "../../services/jwt/jwtService";
 import { EnvironmentService } from "../../services/config-service/environment";
+import { TwoFactorAuthService } from "../../services/twoFactorAuth/twoFactor";
 
 export class AuthController {
   private readonly logger: LoggerService;
@@ -26,6 +27,7 @@ export class AuthController {
   private readonly bcrypt: BcryptService;
   private readonly jwt: JWTService;
   private readonly envService: EnvironmentService;
+  private readonly twoFactorAuthService: TwoFactorAuthService;
   private static instance: AuthController;
 
   public static getInstance(): AuthController {
@@ -41,12 +43,15 @@ export class AuthController {
     bcrypt: BcryptService = BcryptService.getInstance(),
     jwt: JWTService = JWTService.getInstance(),
     envService: EnvironmentService = EnvironmentService.getInstance(),
+    twoFactorAuthService: TwoFactorAuthService =
+      TwoFactorAuthService.getInstance(),
   ) {
     this.logger = logger;
     this.db = db;
     this.bcrypt = bcrypt;
     this.jwt = jwt;
     this.envService = envService;
+    this.twoFactorAuthService = twoFactorAuthService;
   }
 
   private getRefreshCookieOptions() {
@@ -237,6 +242,40 @@ export class AuthController {
         },
       ]);
     }
+
+    if (user.twoFactorEnabled) {
+      if (!parsedData.data.twoFactorCode) {
+        this.logger.warn("Login attempted without two-factor code", {
+          userId: String(user._id),
+          email: user.email,
+        });
+
+        throw new ApiError(400, "Two-factor code is required", [
+          {
+            field: "twoFactorCode",
+            message: "Two-factor code is missing",
+          },
+        ]);
+      }
+      if (!user.twoFactorSecret) {
+        this.logger.error(
+          "Two-factor authentication enabled but no secret found for user",
+          { userId: String(user._id) },
+        );
+        throw new ApiError(500, "Two-factor authentication error", [
+          {
+            field: "twoFactorCode",
+            message: "Two-factor authentication is enabled but no secret found",
+          },
+        ]);
+      }
+
+      this.twoFactorAuthService.assertValid2FACode(
+        parsedData.data.twoFactorCode,
+        user.twoFactorSecret,
+      );
+    }
+
     const access_token = this.jwt.signAccessToken(
       {
         userId: user._id,
