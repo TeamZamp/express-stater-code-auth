@@ -5,7 +5,10 @@ import { bullMQService } from "../../services/Bullmq/bullMq";
 export const SEND_EMAIL_QUEUE = "send-email";
 export const SEND_EMAIL_JOB = "send-email-job";
 
-export type SendEmailJobType = "verification-mail" | "default";
+export type SendEmailJobType =
+  | "verification-mail"
+  | "password-reset"
+  | "default";
 
 export type SendEmailJobData = {
   type: SendEmailJobType;
@@ -17,6 +20,7 @@ export type SendEmailJobData = {
   payload?: {
     name?: string;
     verificationLink?: string;
+    resetLink?: string;
   };
 };
 

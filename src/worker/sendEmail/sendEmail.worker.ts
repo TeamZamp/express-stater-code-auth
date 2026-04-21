@@ -8,6 +8,7 @@ import { bullMQService } from "../../services/Bullmq/bullMq";
 import { LoggerService } from "../../services/logger-service/logger";
 import { EmailService } from "../../utils/email/email.config";
 import { ApiError } from "../../utils/handellers/apiError";
+import { sendPasswordResetMailTemplate } from "../../utils/email/template/passwordReset.template";
 import { sendVerificationMailTemplate } from "../../utils/email/template/verify.template";
 
 const logger = LoggerService.getInstance().withService("send-email-worker");
@@ -27,6 +28,22 @@ const buildEmailHtml = (jobData: SendEmailJobData): string => {
     }
 
     return sendVerificationMailTemplate(name, verificationLink);
+  }
+
+  if (jobData.type === "password-reset") {
+    const name = jobData.payload?.name;
+    const resetLink = jobData.payload?.resetLink;
+
+    if (!name || !resetLink) {
+      throw new ApiError(500, "Missing password reset email payload", [
+        {
+          field: "payload",
+          message: "Password reset email requires name and resetLink",
+        },
+      ]);
+    }
+
+    return sendPasswordResetMailTemplate(name, resetLink);
   }
 
   if (!jobData.html) {

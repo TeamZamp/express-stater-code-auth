@@ -3,9 +3,11 @@ name: CI
 on:
   pull_request:
     branches:
+      - qa
       - main
   push:
     branches:
+      - qa
       - main
 
 jobs:
@@ -27,3 +29,6 @@ jobs:
 
       - name: Type check
         run: bunx tsc --noEmit
+
+      - name: Run tests
+        run: bun run test
